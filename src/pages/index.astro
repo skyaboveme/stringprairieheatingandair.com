@@ -3,21 +3,29 @@ import Layout from "../layouts/Layout.astro";
 ---
 
 <Layout
-	title="AC Repair & HVAC Services in Bastrop, TX | String Prairie Heating & Air"
-	description="Family-owned AC repair, heating service, heat pumps, and HVAC installation in Bastrop, Elgin, Smithville, Rosanky & Bastrop County, TX. Call (512) 924-9744."
+	title="AC Repair & HVAC in Bastrop, TX | String Prairie"
+	description="Family-owned AC repair, heating, heat pumps, and HVAC installation in Bastrop, Elgin, Smithville & Rosanky, TX. Call (512) 924-9744."
+	preloadImage="/hero-poster.webp"
 >
 	<section class="hero">
+		<img
+			class="hero-poster"
+			src="/hero-poster.webp"
+			alt=""
+			width="1280"
+			height="720"
+			fetchpriority="high"
+			decoding="async"
+		/>
 		<video
 			class="hero-video"
-			autoplay
 			muted
 			loop
 			playsinline
-			preload="metadata"
+			preload="none"
 			poster="/hero-poster.webp"
-		>
-			<source src="/hero-video.mp4" type="video/mp4" />
-		</video>
+			aria-hidden="true"
+		></video>
 		<div class="hero-overlay"></div>
 		<div class="container">
 			<div class="hero-content">
@@ -57,6 +65,10 @@ import Layout from "../layouts/Layout.astro";
 							src="/Images/residential-card.webp"
 							alt="Residential HVAC Services"
 							class="card-bg-image"
+							width="800"
+							height="800"
+							loading="lazy"
+							decoding="async"
 						/>
 						<div class="card-overlay"></div>
 					</div>
@@ -74,6 +86,10 @@ import Layout from "../layouts/Layout.astro";
 							src="/Images/commercial-card.webp"
 							alt="Commercial HVAC Services"
 							class="card-bg-image"
+							width="800"
+							height="800"
+							loading="lazy"
+							decoding="async"
 						/>
 						<div class="card-overlay"></div>
 					</div>
@@ -88,9 +104,13 @@ import Layout from "../layouts/Layout.astro";
 				<a href="/family-owned" class="feature-card">
 					<div class="card-image-wrapper">
 						<img
-							src="/34761b_3f7f333425354739b252151655d852f0~mv2.avif"
+							src="/Images/family-owned-card.webp"
 							alt="Family Owned Business"
 							class="card-bg-image"
+							width="640"
+							height="469"
+							loading="lazy"
+							decoding="async"
 						/>
 						<div class="card-overlay"></div>
 					</div>
@@ -316,7 +336,10 @@ import Layout from "../layouts/Layout.astro";
 					<img
 						src="/Images/team-with-service-van.webp"
 						alt="String Prairie Heating & Air team with service van in Bastrop County"
+						width="800"
+						height="600"
 						loading="lazy"
+						decoding="async"
 					/>
 					<figcaption>Local Bastrop County Crew & Stocked Vans</figcaption>
 				</figure>
@@ -324,7 +347,10 @@ import Layout from "../layouts/Layout.astro";
 					<img
 						src="/Images/ron-working-ac-unit.webp"
 						alt="Ron performing AC unit repair in Bastrop, TX"
+						width="1200"
+						height="900"
 						loading="lazy"
+						decoding="async"
 					/>
 					<figcaption>AC Diagnostics & Repair — Bastrop, TX</figcaption>
 				</figure>
@@ -332,7 +358,10 @@ import Layout from "../layouts/Layout.astro";
 					<img
 						src="/Images/attic-hvac-installation.webp"
 						alt="Clean attic air handler and ductwork installation in Central Texas"
+						width="1200"
+						height="900"
 						loading="lazy"
+						decoding="async"
 					/>
 					<figcaption>Attic Air Handler & Ductwork — Rosanky, TX</figcaption>
 				</figure>
@@ -340,7 +369,10 @@ import Layout from "../layouts/Layout.astro";
 					<img
 						src="/Images/hvac-work-1.webp"
 						alt="Residential HVAC condenser and system installation in Bastrop County"
+						width="1200"
+						height="900"
 						loading="lazy"
+						decoding="async"
 					/>
 					<figcaption>High-Efficiency System Upgrade — Smithville, TX</figcaption>
 				</figure>
@@ -575,7 +607,7 @@ import Layout from "../layouts/Layout.astro";
 			<div class="guides-grid">
 				<a href="/blog/bastrop-hvac-rebates-tax-credits" class="guide-card">
 					<h3>Bastrop & Bluebonnet Electric HVAC Rebates & Tax Credits</h3>
-					<p>How Central Texas homeowners can stack federal 25C credits with local electric co-op rebates.</p>
+					<p>How to check current Bluebonnet Electric rebates, manufacturer promotions, and other efficiency incentives before you upgrade.</p>
 					<span>Read Guide →</span>
 				</a>
 				<a href="/blog/hvac-repair-costs-bastrop-2026" class="guide-card">
@@ -620,6 +652,43 @@ import Layout from "../layouts/Layout.astro";
 	</section>
 </Layout>
 
+<script>
+	const video = document.querySelector(".hero-video") as HTMLVideoElement | null;
+	const allowMotion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const isDesktop = window.matchMedia("(min-width: 769px)").matches;
+	const saveData = Boolean(
+		(navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+			?.saveData,
+	);
+
+	if (video && allowMotion && isDesktop && !saveData) {
+		const startVideo = () => {
+			const source = document.createElement("source");
+			source.src = "/hero-video.mp4";
+			source.type = "video/mp4";
+			video.appendChild(source);
+			video.addEventListener(
+				"playing",
+				() => {
+					video.classList.add("is-ready");
+				},
+				{ once: true },
+			);
+			video.play().catch(() => {});
+		};
+
+		if ("requestIdleCallback" in window) {
+			(
+				window as Window & {
+					requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => void;
+				}
+			).requestIdleCallback(startVideo, { timeout: 1500 });
+		} else {
+			window.addEventListener("load", startVideo, { once: true });
+		}
+	}
+</script>
+
 <style>
 	.hero {
 		background: linear-gradient(
@@ -634,6 +703,7 @@ import Layout from "../layouts/Layout.astro";
 		overflow: hidden;
 	}
 
+	.hero-poster,
 	.hero-video {
 		position: absolute;
 		top: 0;
@@ -642,6 +712,15 @@ import Layout from "../layouts/Layout.astro";
 		height: 100%;
 		object-fit: cover;
 		z-index: 0;
+	}
+
+	.hero-video {
+		opacity: 0;
+		transition: opacity 0.4s ease;
+	}
+
+	.hero-video.is-ready {
+		opacity: 1;
 	}
 
 	.hero-overlay {
@@ -1096,6 +1175,9 @@ import Layout from "../layouts/Layout.astro";
 		transition: all 0.3s;
 		border: 2px solid var(--primary-blue);
 		font-size: 0.95rem;
+		min-height: 44px;
+		display: inline-flex;
+		align-items: center;
 	}
 
 	a.area-link:hover {
@@ -1123,7 +1205,11 @@ import Layout from "../layouts/Layout.astro";
 
 	@media (max-width: 768px) {
 		.hero {
-			padding: 4rem 0 10rem;
+			padding: 4rem 0 12.5rem;
+		}
+
+		.hero-buttons {
+			padding-bottom: 4.5rem;
 		}
 
 		.hero-content h1 {

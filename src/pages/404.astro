@@ -5,7 +5,18 @@ import Layout from "../layouts/Layout.astro";
 <Layout
 	title="Page Not Found | String Prairie Heating & Air"
 	description="The page you are looking for does not exist. Please return to our homepage."
+	noindex={true}
 >
+	<script is:inline>
+		(function () {
+			var path = window.location.pathname;
+			if (path.length > 1 && path.endsWith("/")) {
+				window.location.replace(
+					path.slice(0, -1) + window.location.search + window.location.hash,
+				);
+			}
+		})();
+	</script>
 	<div class="error-page">
 		<div class="container text-center">
 			<h1>404 - Page Not Found</h1>
