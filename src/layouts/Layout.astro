@@ -10,6 +10,8 @@ interface Props {
 	image?: string;
 	type?: string;
 	breadcrumbs?: BreadcrumbItem[];
+	noindex?: boolean;
+	preloadImage?: string;
 }
 
 const {
@@ -18,14 +20,43 @@ const {
 	image = "/Images/og-image.jpg",
 	type = "website",
 	breadcrumbs = [],
+	noindex = false,
+	preloadImage,
 } = Astro.props;
 
-let pathname = Astro.url.pathname;
-if (pathname !== "/" && pathname.endsWith("/")) {
-	pathname = pathname.slice(0, -1);
+function normalizePathname(pathname: string): string {
+	let path = pathname;
+	if (path.endsWith("/index.html")) {
+		path = path.slice(0, -11) || "/";
+	} else if (path.endsWith(".html")) {
+		path = path.slice(0, -5);
+	}
+	if (path.endsWith("/index")) {
+		path = path.slice(0, -6) || "/";
+	}
+	if (path !== "/" && path.endsWith("/")) {
+		path = path.slice(0, -1);
+	}
+	if (path === "/index") {
+		path = "/";
+	}
+	return path || "/";
 }
-const canonicalURL = new URL(pathname, Astro.site);
+
+function normalizeCanonicalUrl(url: string): string {
+	const absolute = new URL(url, Astro.site);
+	absolute.pathname = normalizePathname(absolute.pathname);
+	return absolute.toString().replace(/\/$/, absolute.pathname === "/" ? "/" : "");
+}
+
+const pathname = normalizePathname(Astro.url.pathname);
+const canonicalPath = pathname === "/" ? "/" : pathname;
+const canonicalURL = new URL(canonicalPath, Astro.site);
 const ogImageURL = new URL(image, Astro.site);
+const robotsContent = noindex ? "noindex, follow" : "index, follow";
+const googlebotContent = noindex
+	? "noindex, follow"
+	: "index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1";
 
 // Build BreadcrumbList schema: normalize URLs to absolute, or auto-generate for subpages
 const LABEL_MAP: Record<string, string> = {
@@ -50,11 +81,45 @@ const LABEL_MAP: Record<string, string> = {
 	"cedar-creek": "Cedar Creek",
 	"red-rock": "Red Rock",
 	"camp-swift": "Camp Swift",
+	bastrop: "Bastrop",
+	elgin: "Elgin",
+	smithville: "Smithville",
+	rosanky: "Rosanky",
+	paige: "Paige",
+	mcdade: "McDade",
+	wyldwood: "Wyldwood",
+	about: "About Us",
+	contact: "Contact",
+	reviews: "Customer Reviews",
+	privacy: "Privacy Policy",
+	sitemap: "Sitemap",
+	specials: "Specials",
+	financing: "Financing",
+	"family-owned": "Family-Owned",
+	"fast-response": "Fast Response",
+	"personalized-solutions": "Personalized Solutions",
+	"transparent-pricing": "Transparent Pricing",
+	warranties: "Warranties",
+	"residential-services": "Residential Services",
+	"commercial-services": "Commercial Services",
+	"best-thermostat-settings-texas-summer": "Best Thermostat Settings for Texas Summers",
+	"how-long-does-ac-last-texas": "How Long Does an AC Last in Texas?",
+	"how-to-choose-right-ac-size": "How to Choose the Right AC Size",
+	"hvac-costs-bastrop-county": "HVAC Costs in Bastrop County",
+	"hvac-repair-costs-bastrop-2026": "HVAC Repair Costs in Bastrop County",
+	"preparing-heating-system-texas-winter": "Preparing Your Heating System for Texas Winter",
+	"signs-ductwork-needs-repair": "Signs Your Ductwork Needs Repair",
+	"spring-hvac-maintenance-tips": "Spring HVAC Maintenance Tips",
+	"when-to-replace-your-hvac-system": "When to Replace Your HVAC System",
+	"winterize-your-hvac-system": "Winterize Your HVAC System",
+	"bastrop-hvac-rebates-tax-credits": "Bastrop HVAC Rebates & Tax Credits",
+	"texas-r454b-refrigerant-transition": "Texas R-454B Refrigerant Transition",
 };
 
 function formatSegment(seg: string): string {
-	if (LABEL_MAP[seg]) return LABEL_MAP[seg];
-	return seg
+	const clean = seg.replace(/\.html$/i, "");
+	if (LABEL_MAP[clean]) return LABEL_MAP[clean];
+	return clean
 		.split("-")
 		.map((w) => w.charAt(0).toUpperCase() + w.slice(1))
 		.join(" ");
@@ -63,10 +128,10 @@ function formatSegment(seg: string): string {
 const resolvedBreadcrumbs: BreadcrumbItem[] =
 	breadcrumbs.length > 0
 		? breadcrumbs.map((item) => ({
-				name: item.name,
-				url: new URL(item.url, Astro.site).toString(),
+				name: item.name.replace(/\.html$/i, ""),
+				url: normalizeCanonicalUrl(item.url),
 			}))
-		: pathname !== "/" && pathname !== "/404"
+		: pathname !== "/" && pathname !== "/404" && !noindex
 			? [
 					{ name: "Home", url: new URL("/", Astro.site).toString() },
 					...pathname
@@ -74,10 +139,9 @@ const resolvedBreadcrumbs: BreadcrumbItem[] =
 						.filter(Boolean)
 						.map((seg, idx, arr) => ({
 							name: formatSegment(seg),
-							url: new URL(
+							url: normalizeCanonicalUrl(
 								"/" + arr.slice(0, idx + 1).join("/"),
-								Astro.site,
-							).toString(),
+							),
 						})),
 				]
 			: [];
@@ -100,32 +164,71 @@ const breadcrumbSchema =
 <!doctype html>
 <html lang="en">
 	<head>
-		<!-- Google Tag Manager -->
+		<!-- Tracking stubs load immediately; GTM/gtag libraries load after first paint -->
 		<script is:inline>
-			(function (w, d, s, l, i) {
-				w[l] = w[l] || [];
-				w[l].push({
-					"gtm.start": new Date().getTime(),
-					event: "gtm.js",
-				});
-				var f = d.getElementsByTagName(s)[0],
-					j = d.createElement(s),
-					dl = l != "dataLayer" ? "&l=" + l : "";
-				j.async = true;
-				j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
-				f.parentNode.insertBefore(j, f);
-			})(window, document, "script", "dataLayer", "GTM-MT2TSGVF");
+			window.dataLayer = window.dataLayer || [];
+			function gtag() {
+				dataLayer.push(arguments);
+			}
+			window.gtag = gtag;
+			gtag("js", new Date());
+			gtag("config", "G-B1E7T0ZLV1");
+			gtag("config", "AW-17782904928");
+			gtag("config", "AW-17782904928/DTxLCI3vguwbEOCwxp9C", {
+				phone_conversion_number: "512-924-9744",
+			});
+
+			(function () {
+				var loaded = false;
+				function loadTracking() {
+					if (loaded) return;
+					loaded = true;
+
+					window.dataLayer.push({
+						"gtm.start": new Date().getTime(),
+						event: "gtm.js",
+					});
+					var gtm = document.createElement("script");
+					gtm.async = true;
+					gtm.src = "https://www.googletagmanager.com/gtm.js?id=GTM-MT2TSGVF";
+					document.head.appendChild(gtm);
+
+					var gtagScript = document.createElement("script");
+					gtagScript.async = true;
+					gtagScript.src =
+						"https://www.googletagmanager.com/gtag/js?id=G-B1E7T0ZLV1";
+					document.head.appendChild(gtagScript);
+				}
+
+				function scheduleTracking() {
+					if ("requestIdleCallback" in window) {
+						requestIdleCallback(loadTracking, { timeout: 2500 });
+					} else {
+						setTimeout(loadTracking, 1);
+					}
+				}
+
+				if (document.readyState === "complete") {
+					scheduleTracking();
+				} else {
+					window.addEventListener("load", scheduleTracking, { once: true });
+				}
+			})();
 		</script>
-		<!-- End Google Tag Manager -->
 		<meta charset="UTF-8" />
 		<meta name="description" content={description} />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		{
+			preloadImage && (
+				<link rel="preload" as="image" href={preloadImage} fetchpriority="high" />
+			)
+		}
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<meta name="generator" content={Astro.generator} />
 
 		<!-- Canonical URL -->
 		<link rel="canonical" href={canonicalURL} />
-		<link rel="sitemap" href="/sitemap-index.xml" />
+		<link rel="sitemap" href="/sitemap.xml" />
 
 		<!-- Open Graph / Facebook -->
 		<meta property="og:type" content={type} />
@@ -144,11 +247,8 @@ const breadcrumbSchema =
 		<meta name="twitter:image" content={ogImageURL} />
 
 		<!-- Additional SEO Meta Tags -->
-		<meta name="robots" content="index, follow" />
-		<meta
-			name="googlebot"
-			content="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
-		/>
+		<meta name="robots" content={robotsContent} />
+		<meta name="googlebot" content={googlebotContent} />
 		<meta name="geo.region" content="US-TX" />
 		<meta name="geo.placename" content="Rosanky, Texas" />
 		<meta name="geo.position" content="29.8918229;-97.3320232" />
@@ -161,9 +261,22 @@ const breadcrumbSchema =
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
+			rel="preload"
+			as="style"
+			href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&family=Dancing+Script:wght@400;500;600;700&display=swap"
+		/>
+		<link
 			href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&family=Dancing+Script:wght@400;500;600;700&display=swap"
 			rel="stylesheet"
+			media="print"
+			onload="this.media='all'"
 		/>
+		<noscript>
+			<link
+				href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&family=Dancing+Script:wght@400;500;600;700&display=swap"
+				rel="stylesheet"
+			/>
+		</noscript>
 		<title>{title}</title>
 
 		<!-- RSS Feed -->
@@ -173,25 +286,6 @@ const breadcrumbSchema =
 			title="String Prairie Heating & Air Blog"
 			href="/rss.xml"
 		/>
-
-		<!-- Google tag (gtag.js) - GA4 & Google Ads consolidated -->
-		<script
-			is:inline
-			async
-			src="https://www.googletagmanager.com/gtag/js?id=G-B1E7T0ZLV1"
-		></script>
-		<script is:inline>
-			window.dataLayer = window.dataLayer || [];
-			function gtag() {
-				dataLayer.push(arguments);
-			}
-			gtag("js", new Date());
-			gtag("config", "G-B1E7T0ZLV1");
-			gtag("config", "AW-17782904928");
-			gtag("config", "AW-17782904928/DTxLCI3vguwbEOCwxp9C", {
-				phone_conversion_number: "512-924-9744",
-			});
-		</script>
 
 		<!-- Schema.org Structured Data -->
 		<script type="application/ld+json" is:inline>
@@ -399,6 +493,8 @@ const breadcrumbSchema =
 						src="/SPLogo.svg"
 						alt="String Prairie Heating & Air"
 						class="logo-img"
+						width="255"
+						height="85"
 					/>
 				</a>
 				<button class="mobile-menu-toggle" aria-label="Toggle menu">
@@ -600,6 +696,7 @@ const breadcrumbSchema =
 		color: var(--text-dark);
 		font-weight: 300;
 		font-size: 16px;
+		padding-bottom: 5.5rem;
 	}
 
 	.container {
@@ -842,6 +939,10 @@ const breadcrumbSchema =
 		text-decoration: none;
 		font-size: 0.9rem;
 		transition: color 0.3s;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0.35rem 0;
 	}
 
 	.footer-links a:hover {
@@ -857,8 +958,8 @@ const breadcrumbSchema =
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 40px;
-		height: 40px;
+		width: 44px;
+		height: 44px;
 		background: rgba(255, 255, 255, 0.1);
 		border-radius: 50%;
 		color: var(--white);
@@ -873,11 +974,15 @@ const breadcrumbSchema =
 	.mobile-menu-toggle {
 		display: none;
 		flex-direction: column;
+		align-items: center;
+		justify-content: center;
 		gap: 5px;
 		background: none;
 		border: none;
 		cursor: pointer;
 		padding: 0.5rem;
+		min-width: 44px;
+		min-height: 44px;
 		z-index: 101;
 	}
 
@@ -929,6 +1034,24 @@ const breadcrumbSchema =
 	.sticky-book-btn:hover {
 		transform: translateY(-3px);
 		box-shadow: 0 6px 24px rgba(34, 197, 94, 0.5);
+	}
+
+	.sticky-book-btn.is-deferred {
+		opacity: 0;
+		pointer-events: none;
+		transform: translateY(12px);
+	}
+
+	@media (max-width: 768px) {
+		body:has(.hero) .sticky-book-btn {
+			opacity: 0;
+			pointer-events: none;
+		}
+
+		body:has(.hero) .sticky-book-btn.is-visible {
+			opacity: 1;
+			pointer-events: auto;
+		}
 	}
 
 	.nav-buttons {
@@ -1016,7 +1139,8 @@ const breadcrumbSchema =
 		}
 
 		.dropdown a {
-			padding: 0.5rem 0;
+			padding: 0.75rem 0;
+			min-height: 44px;
 			font-size: 0.9rem;
 			color: var(--text-light);
 		}
@@ -1063,6 +1187,19 @@ const breadcrumbSchema =
 				navLinks.classList.remove("active");
 			}
 		});
+	}
+
+	const stickyBookBtn = document.querySelector(".sticky-book-btn");
+	const homepageHero = document.querySelector(".hero");
+	if (stickyBookBtn && homepageHero && window.matchMedia("(max-width: 768px)").matches) {
+		const syncStickyBtn = () => {
+			const heroVisible = homepageHero.getBoundingClientRect().bottom > 120;
+			stickyBookBtn.classList.toggle("is-deferred", heroVisible);
+			stickyBookBtn.classList.toggle("is-visible", !heroVisible);
+		};
+		syncStickyBtn();
+		window.addEventListener("scroll", syncStickyBtn, { passive: true });
+		window.addEventListener("resize", syncStickyBtn);
 	}
 
 	// Track lead conversion clicks (tel: and online booking) in GA4

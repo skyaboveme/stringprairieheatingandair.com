@@ -6,6 +6,7 @@ Allow: /
 Disallow: /_api/
 
 # Sitemap location
+Sitemap: https://stringprairieheatingandair.com/sitemap.xml
 Sitemap: https://stringprairieheatingandair.com/sitemap-index.xml
 
 # AI Crawlers - Allow access for AI visibility
